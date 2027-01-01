@@ -55,6 +55,28 @@ describe('MaestroPlugin', () => {
     });
 
     describe('binding tests', () => {
+        it('reports missing VM classes on components without bindings', () => {
+            plugin.afterProgramCreate(program);
+            program.setFile('components/comp.xml', `
+                <component name="Comp" extends="Group" vm="MissingVM">
+                    <interface />
+                </component>
+            `);
+            program.setFile('components/label.xml', `
+                <component name="StaticLabel" extends="Group" vm="MissingLabelVM">
+                    <children>
+                        <Label text="Static text" />
+                    </children>
+                </component>
+            `);
+
+            program.validate();
+            expectDiagnostics(program, [
+                { code: 'MSTO1022', message: 'The VMClass specified "MissingLabelVM" was not found.' },
+                { code: 'MSTO1022', message: 'The VMClass specified "MissingVM" was not found.' }
+            ]);
+        });
+
         it('gives error diagnostics when field bindings do not match class', async () => {
             plugin.isFrameworkAdded = true;
             plugin.afterProgramCreate(program);
@@ -394,8 +416,13 @@ describe('MaestroPlugin', () => {
             `);
         });
 
-        it('does removes vm tags from files files', async () => {
+        it('removes the vm attribute from a valid component without bindings', async () => {
             plugin.afterProgramCreate(program);
+            plugin.bindingProcessor.config.mvvm.createCodeBehindFilesWhenNeeded = false;
+            program.setFile('source/myVM.bs', `
+                class myVM
+                end class
+            `);
             program.setFile('components/comp.xml', `
                 <component name="mv_BaseScreen" extends="mv_BaseView" vm="myVM">
                     <interface>
@@ -3150,6 +3177,7 @@ end function`;
             };
 
             plugin.afterProgramCreate(program);
+            plugin.bindingProcessor.config.mvvm.insertCreateVMMethod = false;
             program.setFile('components/comp.xml', `
                 <component name="mv_BaseScreen" extends="mv_BaseView" vm="myVM">
                     <interface>
@@ -3162,6 +3190,9 @@ end function`;
                 import "build:/IAuthProvider"
             `);
             program.setFile('source/AuthManager.bs', `
+                class myVM
+                end class
+
                 sub hello()
                 end sub
             `);

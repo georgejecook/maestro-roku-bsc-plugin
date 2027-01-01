@@ -231,7 +231,7 @@ export class BindingProcessor {
         const allTags = this.getAllChildren(file.componentTag).map((c) => new XMLTag(c, file, false)
         );
 
-        let interfaceFields = file.componentTag.api.fields.map((c) => new XMLTag(c, file, true)
+        let interfaceFields = (file.componentTag.api?.fields ?? []).map((c) => new XMLTag(c, file, true)
         );
         allTags.push(...interfaceFields);
 
@@ -275,7 +275,7 @@ export class BindingProcessor {
             errorCount++;
         }
 
-        if (file.bindings.length > 0) {
+        if (file.bindings.length > 0 || file.vmClassName) {
 
             // if (!file.associatedFile) {
             //     addXmlBindingNoCodeBehind(file);
